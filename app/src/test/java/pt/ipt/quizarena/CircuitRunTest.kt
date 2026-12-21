@@ -60,6 +60,22 @@ class CircuitRunTest {
     }
 
     @Test
+    fun strongerSensitivityMovesFartherAtTheSameTilt() {
+        val positions = CircuitSensitivity.entries.associateWith { sensitivity ->
+            val run = CircuitRun(config)
+            for (now in 0L..400L step 20) run.step(now, 3f, 0f, sensitivity)
+            run.frame.x
+        }
+
+        val low = positions.getValue(CircuitSensitivity.LOW)
+        val normal = positions.getValue(CircuitSensitivity.NORMAL)
+        val high = positions.getValue(CircuitSensitivity.HIGH)
+        assertTrue(low > 0.5)
+        assertTrue(low < normal)
+        assertTrue(normal < high)
+    }
+
+    @Test
     fun movementStaysInNormalizedRange() {
         val run = CircuitRun(config)
         for (now in 0L..2000L step 20) run.step(now, 9.8f, -9.8f)

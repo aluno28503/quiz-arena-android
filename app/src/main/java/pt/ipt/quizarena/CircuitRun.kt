@@ -1,5 +1,11 @@
 package pt.ipt.quizarena
 
+internal enum class CircuitSensitivity(val label: String, val speedScale: Double) {
+    LOW("Baixa", 0.5),
+    NORMAL("Normal", 0.7),
+    HIGH("Alta", 1.0),
+}
+
 internal data class CircuitFrame(
     val x: Double = 0.5,
     val y: Double = 0.5,
@@ -24,15 +30,20 @@ internal class CircuitRun(private val circuit: Circuit) {
         frame = frame.copy(holdFraction = 0f)
     }
 
-    fun step(now: Long, tiltX: Float, tiltY: Float): CircuitFrame {
+    fun step(
+        now: Long,
+        tiltX: Float,
+        tiltY: Float,
+        sensitivity: CircuitSensitivity = CircuitSensitivity.NORMAL,
+    ): CircuitFrame {
         if (frame.done) return frame
         val dt = (now - (lastTime ?: now)).coerceAtLeast(0)
         if (dt > 150) pause()
         lastTime = now
         val seconds = dt.coerceAtMost(40) / 1000.0
         val blend = (seconds * 13.0).coerceIn(0.0, 1.0)
-        speedX += (velocity(tiltX) - speedX) * blend
-        speedY += (velocity(tiltY) - speedY) * blend
+        speedX += (velocity(tiltX, sensitivity.speedScale) - speedX) * blend
+        speedY += (velocity(tiltY, sensitivity.speedScale) - speedY) * blend
         val x = (frame.x + speedX * seconds).coerceIn(0.0, 1.0)
         val y = (frame.y + speedY * seconds).coerceIn(0.0, 1.0)
         val next = circuit.energyPoints.getOrNull(frame.active.size)
@@ -60,9 +71,8 @@ internal class CircuitRun(private val circuit: Circuit) {
         return frame
     }
 
-    private fun velocity(tilt: Float): Double {
+    private fun velocity(tilt: Float, speedScale: Double): Double {
         val deadZone = 0.22
-        val speedScale = 0.7
         val linear = (kotlin.math.abs(tilt.toDouble()) - deadZone).coerceAtLeast(0.0)
         val speed = (linear / 7.0).coerceAtMost(0.8) * speedScale
         return kotlin.math.sign(tilt.toDouble()) * speed

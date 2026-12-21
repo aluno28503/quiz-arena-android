@@ -10,12 +10,17 @@ import android.view.Surface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -107,6 +112,7 @@ internal fun CircuitBoard(circuit: Circuit, index: Int, model: ArenaViewModel) {
     }
 
     val frame by model.frame.collectAsStateWithLifecycle()
+    val sensitivity by model.circuitSensitivity.collectAsStateWithLifecycle()
     val next = frame.active.size
     val shape = RoundedCornerShape(22.dp)
     val measure = rememberTextMeasurer()
@@ -115,6 +121,22 @@ internal fun CircuitBoard(circuit: Circuit, index: Int, model: ArenaViewModel) {
         !available -> "Acelerómetro indisponível neste dispositivo."
         next >= circuit.energyPoints.size -> "Mantém a esfera na meta."
         else -> "Inclina o telemóvel até ao nó ${next + 1} e mantém a esfera no interior."
+    }
+    if (available) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Sensibilidade", style = MaterialTheme.typography.labelLarge)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                val options = CircuitSensitivity.entries
+                options.forEachIndexed { optionIndex, option ->
+                    SegmentedButton(
+                        selected = sensitivity == option,
+                        onClick = { model.selectCircuitSensitivity(option) },
+                        shape = SegmentedButtonDefaults.itemShape(optionIndex, options.size),
+                        label = { Text(option.label) },
+                    )
+                }
+            }
+        }
     }
     Text("Nós ativados · $next / ${circuit.energyPoints.size}", color = Mint)
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
