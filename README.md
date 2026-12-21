@@ -54,3 +54,12 @@ No emulador Android 15, uma partida de Fundamentos percorreu a criação de sala
 O teste de inclinação em equipamento físico está por realizar. Para o teste de aceitação, iniciar uma sala com um nível misto e entrar com um segundo jogador. Completar uma ronda de cada tipo, confirmar o fecho de um circuito incompleto por tempo e comparar as classificações com as do servidor. Repetir com uma quebra de ligação perto do final e usar **Tentar recuperar a sessão**.
 
 A equipa precisa de juntar ao registo de IA as restantes interações de ambos os membros, caso existam, publicar os ficheiros no repositório partilhado e submeter o respetivo link.
+
+## Compilação automática e instalação para testes
+
+1. Abrir [GitHub Actions — Android CI](https://github.com/aluno28503/quiz-arena-android/actions/workflows/android.yml). O workflow executa a compilação, os testes unitários e o lint em cada alteração da branch main.
+2. Escolher uma execução concluída com sucesso e o artefacto `quiz-arena-debug`. Se o teste estiver em curso ou tiver falhado, consultar primeiro os logs.
+3. Descompactar o artefacto e instalar o APK de debug num dispositivo Android de teste. Os relatórios estão no artefacto `android-validation-reports`, quando disponíveis. Os artefactos têm retenção de sete dias.
+4. Executar os casos do [plano de aceitação](docs/aceitacao.md) e registar os resultados reais. Consultar o [plano de colaboração](docs/colaboracao.md) para dividir a validação e o [registo de IA](historico-ia/README.md) para a entrega.
+
+Uma execução automatizada com sucesso não substitui a validação de dois jogadores, do acelerómetro físico nem da ligação ao servidor.
