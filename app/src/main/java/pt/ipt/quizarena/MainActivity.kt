@@ -3,11 +3,13 @@ package pt.ipt.quizarena
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,14 +31,36 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
+    private val model by viewModels<ArenaViewModel>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
-        setContent { QuizArena() }
+        setContent { QuizArena(model) }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val arrow = when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> CircuitArrow.LEFT
+            KeyEvent.KEYCODE_DPAD_RIGHT -> CircuitArrow.RIGHT
+            KeyEvent.KEYCODE_DPAD_UP -> CircuitArrow.UP
+            KeyEvent.KEYCODE_DPAD_DOWN -> CircuitArrow.DOWN
+            else -> return super.dispatchKeyEvent(event)
+        }
+        val down = when (event.action) {
+            KeyEvent.ACTION_DOWN -> true
+            KeyEvent.ACTION_UP -> false
+            else -> return super.dispatchKeyEvent(event)
+        }
+        return model.circuitArrow(arrow, down) || super.dispatchKeyEvent(event)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) model.clearCircuitArrows()
     }
 }
 
@@ -63,7 +87,7 @@ private val ArenaColors = darkColorScheme(
 )
 
 @Composable
-private fun QuizArena(model: ArenaViewModel = viewModel()) {
+private fun QuizArena(model: ArenaViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val snackbar = remember { SnackbarHostState() }

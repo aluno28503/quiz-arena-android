@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +23,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,7 +65,6 @@ internal fun CircuitBoard(circuit: Circuit, index: Int, model: ArenaViewModel) {
     val sensor = remember(manager) { manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) }
     var available by remember(index, sensor) { mutableStateOf(sensor != null) }
     LaunchedEffect(owner, view, index, sensor) {
-        if (sensor == null) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var tiltX = 0f
             var tiltY = 0f
@@ -95,46 +96,58 @@ internal fun CircuitBoard(circuit: Circuit, index: Int, model: ArenaViewModel) {
 
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
             }
-            available = manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
-            if (available) {
-                try {
-                    while (isActive) {
-                        withFrameNanos {
-                            if (hasReading) model.tilt(index, tiltX, tiltY, SystemClock.elapsedRealtime())
-                        }
+            val registered = sensor != null && manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
+            available = registered
+            try {
+                while (isActive) {
+                    withFrameNanos {
+                        model.updateCircuit(
+                            index,
+                            tiltX.takeIf { hasReading },
+                            tiltY.takeIf { hasReading },
+                            SystemClock.elapsedRealtime(),
+                        )
                     }
-                } finally {
-                    manager.unregisterListener(listener)
-                    model.pauseCircuit(index)
                 }
+            } finally {
+                if (registered) manager.unregisterListener(listener)
+                model.pauseCircuit(index)
             }
         }
     }
 
     val frame by model.frame.collectAsStateWithLifecycle()
     val sensitivity by model.circuitSensitivity.collectAsStateWithLifecycle()
+    val keyboardEnabled by model.circuitKeyboardEnabled.collectAsStateWithLifecycle()
     val next = frame.active.size
     val shape = RoundedCornerShape(22.dp)
     val measure = rememberTextMeasurer()
     val border = MaterialTheme.colorScheme.outlineVariant
+    val target = if (next >= circuit.energyPoints.size) "à meta" else "ao nó ${next + 1}"
     val status = when {
-        !available -> "Acelerómetro indisponível neste dispositivo."
+        keyboardEnabled -> "Usa ↑ ↓ ← → para mover a esfera até $target e mantém-na no interior."
+        !available -> "Acelerómetro indisponível. Usa as setas do teclado para jogar."
         next >= circuit.energyPoints.size -> "Mantém a esfera na meta."
         else -> "Inclina o telemóvel até ao nó ${next + 1} e mantém a esfera no interior."
     }
-    if (available) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Sensibilidade", style = MaterialTheme.typography.labelLarge)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                val options = CircuitSensitivity.entries
-                options.forEachIndexed { optionIndex, option ->
-                    SegmentedButton(
-                        selected = sensitivity == option,
-                        onClick = { model.selectCircuitSensitivity(option) },
-                        shape = SegmentedButtonDefaults.itemShape(optionIndex, options.size),
-                        label = { Text(option.label) },
-                    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Sensibilidade", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            if (available || !keyboardEnabled) {
+                TextButton(onClick = { model.selectCircuitKeyboard(!keyboardEnabled) }) {
+                    Text(if (keyboardEnabled) "Usar inclinação" else "Usar setas")
                 }
+            }
+        }
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            val options = CircuitSensitivity.entries
+            options.forEachIndexed { optionIndex, option ->
+                SegmentedButton(
+                    selected = sensitivity == option,
+                    onClick = { model.selectCircuitSensitivity(option) },
+                    shape = SegmentedButtonDefaults.itemShape(optionIndex, options.size),
+                    label = { Text(option.label) },
+                )
             }
         }
     }
@@ -177,7 +190,7 @@ internal fun CircuitBoard(circuit: Circuit, index: Int, model: ArenaViewModel) {
         }
     }
     LinearProgressIndicator(progress = { frame.holdFraction }, modifier = Modifier.fillMaxWidth())
-    Text(status, color = if (available) Muted else Gold, style = MaterialTheme.typography.bodyMedium)
+    Text(status, color = if (available || keyboardEnabled) Muted else Gold, style = MaterialTheme.typography.bodyMedium)
 }
 
 private fun DrawScope.at(x: Double, y: Double) = Offset((x * size.width).toFloat(), (y * size.height).toFloat())

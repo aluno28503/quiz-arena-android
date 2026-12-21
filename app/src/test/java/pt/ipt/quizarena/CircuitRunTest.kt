@@ -82,6 +82,38 @@ class CircuitRunTest {
     }
 
     @Test
+    fun keyboardMovesOnBothAxesAndStopsAfterRelease() {
+        val run = CircuitRun(config)
+        val keyboard = CircuitKeyboard()
+        keyboard.setPressed(CircuitArrow.LEFT, true)
+        keyboard.setPressed(CircuitArrow.UP, true)
+        for (now in 0L..300L step 20) run.step(now, keyboard.tiltX, keyboard.tiltY)
+        assertTrue(run.frame.x < 0.5)
+        assertTrue(run.frame.y < 0.5)
+
+        keyboard.setPressed(CircuitArrow.LEFT, false)
+        keyboard.setPressed(CircuitArrow.UP, false)
+        for (now in 320L..900L step 20) run.step(now, keyboard.tiltX, keyboard.tiltY)
+        val stopped = run.frame
+        val next = run.step(920, keyboard.tiltX, keyboard.tiltY)
+        assertEquals(stopped.x, next.x, 0.0001)
+        assertEquals(stopped.y, next.y, 0.0001)
+    }
+
+    @Test
+    fun opposingArrowsCancelAndClearReleasesAllKeys() {
+        val keyboard = CircuitKeyboard()
+        keyboard.setPressed(CircuitArrow.LEFT, true)
+        keyboard.setPressed(CircuitArrow.RIGHT, true)
+        keyboard.setPressed(CircuitArrow.DOWN, true)
+        assertEquals(0f, keyboard.tiltX, 0f)
+        assertTrue(keyboard.tiltY > 0f)
+        keyboard.clear()
+        assertEquals(0f, keyboard.tiltX, 0f)
+        assertEquals(0f, keyboard.tiltY, 0f)
+    }
+
+    @Test
     fun movementStaysInNormalizedRange() {
         val run = CircuitRun(config)
         for (now in 0L..2000L step 20) run.step(now, 9.8f, -9.8f)

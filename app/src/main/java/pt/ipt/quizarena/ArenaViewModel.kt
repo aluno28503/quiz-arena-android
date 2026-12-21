@@ -67,6 +67,9 @@ internal class ArenaViewModel : ViewModel() {
     val circuitSounds = soundEvents.asSharedFlow()
     private val sensitivity = MutableStateFlow(CircuitSensitivity.NORMAL)
     val circuitSensitivity = sensitivity.asStateFlow()
+    private val keyboard = CircuitKeyboard()
+    private val keyboardEnabled = MutableStateFlow(false)
+    val circuitKeyboardEnabled = keyboardEnabled.asStateFlow()
     private var socket: WebSocket? = null
     private var connection: Job? = null
     private var joinTimeout: Job? = null
@@ -342,8 +345,28 @@ internal class ArenaViewModel : ViewModel() {
         sensitivity.value = option
     }
 
-    fun tilt(index: Int, x: Float, y: Float, now: Long) {
+    fun selectCircuitKeyboard(enabled: Boolean) {
+        keyboard.clear()
+        keyboardEnabled.value = enabled
+    }
+
+    fun circuitArrow(arrow: CircuitArrow, down: Boolean): Boolean {
+        val index = ui.value.round?.data?.index ?: return false
+        if (circuit == null || playable(index) == null) return false
+        if (down) keyboardEnabled.value = true
+        keyboard.setPressed(arrow, down)
+        return true
+    }
+
+    fun clearCircuitArrows() {
+        keyboard.clear()
+    }
+
+    fun updateCircuit(index: Int, tiltX: Float?, tiltY: Float?, now: Long) {
         val round = playable(index, now) ?: return
+        val useKeyboard = keyboardEnabled.value
+        val x = if (useKeyboard) keyboard.tiltX else tiltX ?: return
+        val y = if (useKeyboard) keyboard.tiltY else tiltY ?: return
         val frame = circuit?.step(now, x, y, sensitivity.value) ?: return
         val sound = frame.soundSince(circuitState.value)
         circuitState.value = frame
@@ -381,7 +404,10 @@ internal class ArenaViewModel : ViewModel() {
     }
 
     fun pauseCircuit(index: Int) {
-        if (ui.value.round?.data?.index == index) circuit?.pause()
+        if (ui.value.round?.data?.index == index) {
+            keyboard.clear()
+            circuit?.pause()
+        }
     }
 
     private fun playable(index: Int, now: Long = SystemClock.elapsedRealtime()): ActiveRound? =
@@ -398,6 +424,7 @@ internal class ArenaViewModel : ViewModel() {
 
     private fun stopRound() {
         clock?.cancel()
+        keyboard.clear()
         circuit = null
     }
 
