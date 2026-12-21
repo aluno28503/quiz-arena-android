@@ -11,7 +11,7 @@ Projeto desenvolvido no âmbito da equipa Rodrigo Andrade e Eric Cardoso. A inte
 - Verificação do protocolo no servidor oficial. O nível Fundamentos inclui verdadeiro/falso e o estado de uma partida em curso pode surgir como `running`. A consulta HTTP final devolveu 500 nas salas verificadas. A app mantém a última classificação recebida durante essa falha.
 - Testes adicionais no emulador Android 15 e no Android Lint. Foram corrigidos o formato decimal de `time_s`, a mensagem de sala inexistente quando o WebSocket recebe HTTP 403 e a declaração do domínio de rede. Foram confirmados os resultados de uma partida de Fundamentos e a conclusão de um circuito com inclinação virtual.
 
-## Organização e validação final — 21 de dezembro de 2026
+## Organização e validação final — 19/12/2026
 
 Nesta fase, recorremos ao ChatGPT para apoiar a organização do repositório, preparar a documentação de testes e configurar a compilação automática.
 
