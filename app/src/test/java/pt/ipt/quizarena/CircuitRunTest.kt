@@ -48,6 +48,18 @@ class CircuitRunTest {
     }
 
     @Test
+    fun fullTiltRespectsReducedSpeedLimit() {
+        val run = CircuitRun(config)
+        for (now in 0L..400L step 20) run.step(now, 9.8f, -9.8f)
+        val before = run.frame
+        val after = run.step(420, 9.8f, -9.8f)
+
+        val expectedDistance = 0.56 * 0.020
+        assertEquals(expectedDistance, after.x - before.x, 0.0001)
+        assertEquals(expectedDistance, before.y - after.y, 0.0001)
+    }
+
+    @Test
     fun movementStaysInNormalizedRange() {
         val run = CircuitRun(config)
         for (now in 0L..2000L step 20) run.step(now, 9.8f, -9.8f)

@@ -62,7 +62,9 @@ internal class CircuitRun(private val circuit: Circuit) {
 
     private fun velocity(tilt: Float): Double {
         val deadZone = 0.22
+        val speedScale = 0.7
         val linear = (kotlin.math.abs(tilt.toDouble()) - deadZone).coerceAtLeast(0.0)
-        return kotlin.math.sign(tilt.toDouble()) * (linear / 7.0).coerceAtMost(0.8)
+        val speed = (linear / 7.0).coerceAtMost(0.8) * speedScale
+        return kotlin.math.sign(tilt.toDouble()) * speed
     }
 }
