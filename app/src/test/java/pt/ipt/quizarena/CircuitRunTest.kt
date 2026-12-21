@@ -22,6 +22,12 @@ class CircuitRunTest {
         assertEquals(listOf("e1", "e2", "e3"), frames.getValue(700).active)
         assertFalse(frames.getValue(900).done)
         assertTrue(frames.getValue(950).done)
+
+        val sounds = frames.values.zipWithNext { before, after -> after.soundSince(before) }.filterNotNull()
+        assertEquals(
+            List(3) { CircuitSound.NODE_ACTIVATED } + CircuitSound.COMPLETED,
+            sounds,
+        )
     }
 
     @Test

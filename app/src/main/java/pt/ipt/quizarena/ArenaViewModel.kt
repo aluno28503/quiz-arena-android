@@ -63,6 +63,8 @@ internal class ArenaViewModel : ViewModel() {
     val alerts = messages.asSharedFlow()
     private val circuitState = MutableStateFlow(CircuitFrame())
     val frame = circuitState.asStateFlow()
+    private val soundEvents = MutableSharedFlow<CircuitSound>(extraBufferCapacity = 8)
+    val circuitSounds = soundEvents.asSharedFlow()
     private val sensitivity = MutableStateFlow(CircuitSensitivity.NORMAL)
     val circuitSensitivity = sensitivity.asStateFlow()
     private var socket: WebSocket? = null
@@ -343,7 +345,9 @@ internal class ArenaViewModel : ViewModel() {
     fun tilt(index: Int, x: Float, y: Float, now: Long) {
         val round = playable(index, now) ?: return
         val frame = circuit?.step(now, x, y, sensitivity.value) ?: return
+        val sound = frame.soundSince(circuitState.value)
         circuitState.value = frame
+        sound?.let { soundEvents.tryEmit(it) }
         val previous = lastProgress
         if (previous != null && now - previous < 76L) return
         lastProgress = now

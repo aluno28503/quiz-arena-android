@@ -1,5 +1,7 @@
 package pt.ipt.quizarena
 
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -23,7 +25,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
@@ -60,9 +65,30 @@ private val ArenaColors = darkColorScheme(
 @Composable
 private fun QuizArena(model: ArenaViewModel = viewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(model) {
         model.alerts.collect { snackbar.showSnackbar(it) }
+    }
+    LaunchedEffect(model, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val tones = try {
+                ToneGenerator(AudioManager.STREAM_MUSIC, 35)
+            } catch (_: RuntimeException) {
+                return@repeatOnLifecycle
+            }
+            try {
+                model.circuitSounds.collect { sound ->
+                    val tone = when (sound) {
+                        CircuitSound.NODE_ACTIVATED -> ToneGenerator.TONE_PROP_BEEP
+                        CircuitSound.COMPLETED -> ToneGenerator.TONE_PROP_ACK
+                    }
+                    tones.startTone(tone)
+                }
+            } finally {
+                tones.release()
+            }
+        }
     }
     BackHandler(state.stage != Stage.HOME || state.working) { model.leave() }
     MaterialTheme(colorScheme = ArenaColors) {

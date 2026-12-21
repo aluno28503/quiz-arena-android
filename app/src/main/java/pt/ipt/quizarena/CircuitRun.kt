@@ -6,13 +6,21 @@ internal enum class CircuitSensitivity(val label: String, val speedScale: Double
     HIGH("Alta", 1.0),
 }
 
+internal enum class CircuitSound { NODE_ACTIVATED, COMPLETED }
+
 internal data class CircuitFrame(
     val x: Double = 0.5,
     val y: Double = 0.5,
     val active: List<String> = emptyList(),
     val holdFraction: Float = 0f,
     val done: Boolean = false,
-)
+) {
+    fun soundSince(previous: CircuitFrame): CircuitSound? = when {
+        done && !previous.done -> CircuitSound.COMPLETED
+        active.size > previous.active.size -> CircuitSound.NODE_ACTIVATED
+        else -> null
+    }
+}
 
 internal class CircuitRun(private val circuit: Circuit) {
     var frame = CircuitFrame()
